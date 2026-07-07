@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> A to Z 発音マスター！</title>
+    <style>
+        /* 画面全体のレイアウト固定（1画面に収める設定） */
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* 全体のスクロールバーを非表示 */
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f0f7ff;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ヘッダー */
+        header {
+            text-align: center;
+            padding: 10px 0 4px 0;
+            background-color: #ffffff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            flex-shrink: 0;
+        }
+
+        h1 { color: #1d4ed8; font-size: 20px; margin: 0 0 2px 0; }
+        p.subtitle { color: #4b5563; font-size: 12px; margin: 0; }
+
+        /* 30個のタイルをきれいに並べるエリア */
+        .alphabet-grid {
+            flex-grow: 1;
+            display: grid;
+            /* 30個がきれいに並ぶよう最小幅を130pxに調整 */
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            grid-auto-rows: 1fr;
+            gap: 10px;
+            padding: 12px;
+            box-sizing: border-box;
+            overflow-y: auto; /* 画面が小さい時はここだけスクロール */
+        }
+
+        /* 各アルファベットのカードタイル */
+        .alphabet-tile {
+            background-color: white;
+            border-radius: 14px;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.05);
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            box-sizing: border-box;
+        }
+
+        /* 特別な音のタイルは背景を少し変えて区別しやすく */
+        .special-tile {
+            background-color: #fef2f2;
+            border: 2px dashed #fca5a5;
+        }
+
+        /* アルファベットの大文字 */
+        .main-letter {
+            font-size: 22px;
+            font-weight: bold;
+            color: #1d4ed8;
+            margin-bottom: 2px;
+        }
+        .special-tile .main-letter {
+            color: #dc2626; /* 特別な音は赤文字に */
+        }
+
+        /* 円形のボタンコンテナ */
+        .circle-container {
+            width: 95px;
+            height: 95px;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 0 6px rgba(0,0,0,0.1), 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* 分割ボタンの基本スタイル */
+        .pie-button {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pie-button:active {
+            opacity: 0.6;
+        }
+
+        /* ボタンの中の絵文字と文字の見た目 */
+        .pie-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 9px;
+            font-weight: bold;
+            color: #334155;
+            background-color: rgba(255, 255, 255, 0.85);
+            padding: 1px 3px;
+            border-radius: 4px;
+            pointer-events: none;
+        }
+        .pie-content .emoji { font-size: 13px; margin-bottom: 1px; }
+
+        /* ==========================================
+           分割レイアウト（1〜4等分）のCSS設定
+        ========================================== */
+
+        /* 1つの音（丸のまま） */
+        .split-1 { background-color: #ffe4e6; }
+        .split-1 .pos-1 { top: 0; left: 0; }
+
+        /* 2つの音（半分ずつ） */
+        .split-2 { background: conic-gradient(#fef08a 0% 50%, #bbf7d0 50% 100%); }
+        .split-2 .pos-1 { width: 50%; left: 0; }
+        .split-2 .pos-2 { width: 50%; left: 50%; }
+
+        /* 3つの音（三等分） */
+        .split-3 { background: conic-gradient(#fed7aa 0% 33.3%, #bae6fd 33.3% 66.6%, #ddd6fe 66.6% 100%); }
+        .split-3 .pos-1 { clip-path: polygon(50% 50%, 50% 0%, 100% 0%, 100% 100%, 75% 100%); }
+        .split-3 .pos-2 { clip-path: polygon(50% 50%, 75% 100%, 0% 100%, 0% 50%); }
+        .split-3 .pos-3 { clip-path: polygon(50% 50%, 0% 50%, 0% 0%, 50% 0%); }
+        .split-3 .pos-1 .pie-content { transform: translate(14px, -6px); }
+        .split-3 .pos-2 .pie-content { transform: translate(-3px, 16px); }
+        .split-3 .pos-3 .pie-content { transform: translate(-14px, -10px); }
+
+        /* 4つの音（四等分） */
+        .split-4 { background: conic-gradient(#fed7aa 0% 25%, #bbf7d0 25% 50%, #fecdd3 50% 75%, #e9d5ff 75% 100%); }
+        .split-4 .pos-1 { width: 50%; height: 50%; top: 0; left: 50%; }
+        .split-4 .pos-2 { width: 50%; height: 50%; top: 50%; left: 50%; }
+        .split-4 .pos-3 { width: 50%; height: 50%; top: 50%; left: 0; }
+        .split-4 .pos-4 { width: 50%; height: 50%; top: 0; left: 0; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🍕 A to Z 発音マスター！ 🎂</h1>
+        <p class="subtitle">合体してちがう音になる「th」や「ch」の音もききくらべてみよう！</p>
+    </header>
+
+    <div class="alphabet-grid">
+
+        <div class="alphabet-tile">
+            <div class="main-letter">A</div>
+            <div class="circle-container split-4">
+                <button class="pie-button pos-1" onclick="speak('apple')"><div class="pie-content"><span class="emoji">🍎</span><span>apple</span></div></button>
+                <button class="pie-button pos-2" onclick="speak('cake')"><div class="pie-content"><span class="emoji">🎂</span><span>cake</span></div></button>
+                <button class="pie-button pos-3" onclick="speak('car')"><div class="pie-content"><span class="emoji">🚗</span><span>car</span></div></button>
+                <button class="pie-button pos-4" onclick="speak('banana')"><div class="pie-content"><span class="emoji">🍌</span><span>banana</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">B</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('bear')"><div class="pie-content"><span class="emoji">🐻</span><span>bear</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">C</div>
+            <div class="circle-container split-2">
+                <button class="pie-button pos-1" onclick="speak('cat')"><div class="pie-content"><span class="emoji">🐱</span><span>cat</span></div></button>
+                <button class="pie-button pos-2" onclick="speak('city')"><div class="pie-content"><span class="emoji">🏙️</span><span>city</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">D</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('dog')"><div class="pie-content"><span class="emoji">🐶</span><span>dog</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">E</div>
+            <div class="circle-container split-3">
+                <button class="pie-button pos-1" onclick="speak('egg')"><div class="pie-content"><span class="emoji">🥚</span><span>egg</span></div></button>
+                <button class="pie-button pos-2" onclick="speak('desk')"><div class="pie-content"><span class="emoji">🪑</span><span>desk</span></div></button>
+                <button class="pie-button pos-3" onclick="speak('key')"><div class="pie-content"><span class="emoji">🔑</span><span>key</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">F</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('fish')"><div class="pie-content"><span class="emoji">🐟</span><span>fish</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">G</div>
+            <div class="circle-container split-2">
+                <button class="pie-button pos-1" onclick="speak('grape')"><div class="pie-content"><span class="emoji">🍇</span><span>grape</span></div></button>
+                <button class="pie-button pos-2" onclick="speak('giraffe')"><div class="pie-content"><span class="emoji">🦒</span><span>giraffe</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">H</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('hat')"><div class="pie-content"><span class="emoji">👒</span><span>hat</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">I</div>
+            <div class="circle-container split-3">
+                <button class="pie-button pos-1" onclick="speak('info')"><div class="pie-content"><span class="emoji">ℹ️</span><span>info</span></div></button>
+                <button class="pie-button pos-2" onclick="speak('ice cream')"><div class="pie-content"><span class="emoji">🍦</span><span>ice cream</span></div></button>
+                <button class="pie-button pos-3" onclick="speak('bird')"><div class="pie-content"><span class="emoji">🐦</span><span>bird</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">J</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('juice')"><div class="pie-content"><span class="emoji">🍹</span><span>juice</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">K</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('koala')"><div class="pie-content"><span class="emoji">🐨</span><span>koala</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">L</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('lemon')"><div class="pie-content"><span class="emoji">🍋</span><span>lemon</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">M</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('monkey')"><div class="pie-content"><span class="emoji">🐵</span><span>monkey</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">N</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('notebook')"><div class="pie-content"><span class="emoji">📓</span><span>notebook</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">O</div>
+            <div class="circle-container split-4">
+                <button class="pie-button pos-1" onclick="speak('octopus')"><div class="pie-content"><span class="emoji">🐙</span><span>octopus</span></div></button>
+                <button class="pie-button pos-2" onclick="speak('orange')"><div class="pie-content"><span class="emoji">🍊</span><span>orange</span></div></button>
+                <button class="pie-button pos-3" onclick="speak('rope')"><div class="pie-content"><span class="emoji">🪵</span><span>rope</span></div></button>
+                <button class="pie-button pos-4" onclick="speak('onion')"><div class="pie-content"><span class="emoji">🧅</span><span>onion</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">P</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('panda')"><div class="pie-content"><span class="emoji">🐼</span><span>panda</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">Q</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('queen')"><div class="pie-content"><span class="emoji">👸</span><span>queen</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">R</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('rabbit')"><div class="pie-content"><span class="emoji">🐰</span><span>rabbit</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">S</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('sun')"><div class="pie-content"><span class="emoji">☀️</span><span>sun</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">T</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('tomato')"><div class="pie-content"><span class="emoji">🍅</span><span>tomato</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">U</div>
+            <div class="circle-container split-3">
+                <button class="pie-button pos-1" onclick="speak('umbrella')"><div class="pie-content"><span class="emoji">☂️</span><span>umbrella</span></div></button>
+                <button class="pie-button pos-2" onclick="speak('unicorn')"><div class="pie-content"><span class="emoji">🦄</span><span>unicorn</span></div></button>
+                <button class="pie-button pos-3" onclick="speak('bush')"><div class="pie-content"><span class="emoji">🪵</span><span>bush</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">V</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('violin')"><div class="pie-content"><span class="emoji">🎻</span><span>violin</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">W</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('whale')"><div class="pie-content"><span class="emoji">🐋</span><span>whale</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">X</div>
+            <div class="circle-container split-2">
+                <button class="pie-button pos-1" onclick="speak('box')"><div class="pie-content"><span class="emoji">📦</span><span>box</span></div></button>
+                <button class="pie-button pos-2" onclick="speak('xylophone')"><div class="pie-content"><span class="emoji">🪘</span><span>xylophone</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">Y</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('yogurt')"><div class="pie-content"><span class="emoji">🥛</span><span>yogurt</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile">
+            <div class="main-letter">Z</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('zebra')"><div class="pie-content"><span class="emoji">🦓</span><span>zebra</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile special-tile">
+            <div class="main-letter">th</div>
+            <div class="circle-container split-2">
+                <button class="pie-button pos-1" onclick="speak('this')"><div class="pie-content"><span class="emoji">👉</span><span>this</span></div></button>
+                <button class="pie-button pos-2" onclick="speak('thank you')"><div class="pie-content"><span class="emoji">🦖</span><span>thanks</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile special-tile">
+            <div class="main-letter">ch</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('chair')"><div class="pie-content"><span class="emoji">🪑</span><span>chair</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile special-tile">
+            <div class="main-letter">sh</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('sheep')"><div class="pie-content"><span class="emoji">🐑</span><span>sheep</span></div></button>
+            </div>
+        </div>
+
+        <div class="alphabet-tile special-tile">
+            <div class="main-letter">wh</div>
+            <div class="circle-container split-1">
+                <button class="pie-button pos-1" onclick="speak('wheel')"><div class="pie-content"><span class="emoji">🛞</span><span>wheel</span></div></button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function speak(word) {
+            const utterance = new SpeechSynthesisUtterance(word);
+            const voices = window.speechSynthesis.getVoices();
+            const englishVoice = voices.find(voice => voice.lang.startsWith('en'));
+            
+            if (englishVoice) { utterance.voice = englishVoice; }
+            utterance.rate = 0.8;
+
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(utterance);
+        }
+
+        window.speechSynthesis.onvoiceschanged = function() {
+            window.speechSynthesis.getVoices();
+        };
+    </script>
+
+</body>
+</html>
